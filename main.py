@@ -45,11 +45,12 @@ def solve(board):
         # state: bytearray size R*C, 0=unknown, 1=bulb, 2=off (white cells only)
         # `lit` (if given) must already cover every bulb in state.
         if lit is None:
-            lit = set()
+            lit = bytearray(R * C)
             for cell in cells:
-                if state[cell] == 1: lit.update(lighters[cell])
+                if state[cell] == 1:
+                    for q in lighters[cell]: lit[q] = 1
         else:
-            lit = set(lit)
+            lit = bytearray(lit)
         while True:
             changed = False
             for digit, nb in nums:
@@ -62,7 +63,9 @@ def solve(board):
                 if nunk and (bulbs + nunk == digit or bulbs == digit):
                     if bulbs + nunk == digit:
                         for p in nb:
-                            if state[p] == 0: state[p] = 1; lit.update(lighters[p])
+                            if state[p] == 0:
+                                state[p] = 1
+                                for q in lighters[p]: lit[q] = 1
                     else:
                         for p in nb:
                             if state[p] == 0: state[p] = 2
@@ -76,22 +79,24 @@ def solve(board):
                     for p in seg:
                         if state[p] == 0: state[p] = 2; changed = True
             for cell in cells:
-                if cell in lit: continue
-                cand = []
+                if lit[cell]: continue
+                first = -1; second = False
                 for p in lighters[cell]:
                     if state[p] == 0:
-                        cand.append(p)
-                        if len(cand) >= 2: break
-                if not cand: return None
-                if len(cand) == 1:
-                    state[cand[0]] = 1; lit.update(lighters[cand[0]]); changed = True
+                        if first < 0: first = p
+                        else: second = True; break
+                if first < 0: return None
+                if not second:
+                    state[first] = 1
+                    for q in lighters[first]: lit[q] = 1
+                    changed = True
             if not changed: return lit
     def search(state, lit=None):
         lit = propagate(state, lit)
         if lit is None: return None
         best = None; best_cand = None; best_len = 1<<30
         for cell in cells:
-            if cell not in lit and state[cell] != 1:
+            if not lit[cell] and state[cell] != 1:
                 cand = []
                 for q in lighters[cell]:
                     if state[q] == 0:
@@ -104,7 +109,9 @@ def solve(board):
             return state
         for p in best_cand:
             ns = bytearray(state); ns[p] = 1
-            res = search(ns, lit | set(lighters[p]))
+            nlit = bytearray(lit)
+            for q in lighters[p]: nlit[q] = 1
+            res = search(ns, nlit)
             if res is not None: return res
         return None
     sol = search(bytearray(R * C))
