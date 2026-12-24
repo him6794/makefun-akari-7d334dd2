@@ -38,8 +38,9 @@ def solve(board):
     # the precomputed segments instead of ray-walking every cell.
     cells=[r*C+c for r in range(R) for c in range(C) if white[r][c]]
     # lighters per white cell: its row segment + column segment (self once).
-    lighters={cell: row_seg_of[cell]+[q for q in col_seg_of[cell] if q!=cell]
-              for cell in cells}
+    lighters=[None]*(R*C)
+    for cell in cells:
+        lighters[cell]=row_seg_of[cell]+[q for q in col_seg_of[cell] if q!=cell]
     def propagate(state):
         # state: bytearray size R*C, 0=unknown, 1=bulb, 2=off (white cells only)
         lit = set()
