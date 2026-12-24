@@ -49,17 +49,18 @@ def solve(board):
         while True:
             changed = False
             for digit, nb in nums:
-                bulbs = 0; unk = []
+                bulbs = 0; nunk = 0
                 for p in nb:
                     v = state[p]
                     if v == 1: bulbs += 1
-                    elif v == 0: unk.append(p)
-                if bulbs > digit or bulbs + len(unk) < digit: return None
-                if unk and (bulbs + len(unk) == digit or bulbs == digit):
-                    v = 1 if bulbs + len(unk) == digit else 2
-                    for p in unk:
-                        state[p] = v
-                        if v == 1: lit.update(lighters[p])
+                    elif v == 0: nunk += 1
+                if bulbs > digit or bulbs + nunk < digit: return None
+                if nunk and (bulbs + nunk == digit or bulbs == digit):
+                    v = 1 if bulbs + nunk == digit else 2
+                    for p in nb:
+                        if state[p] == 0:
+                            state[p] = v
+                            if v == 1: lit.update(lighters[p])
                     changed = True
             for seg in segs:
                 bulbs = 0
