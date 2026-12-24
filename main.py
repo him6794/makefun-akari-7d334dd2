@@ -73,7 +73,11 @@ def solve(board):
             # lighting
             for cell in cells:
                 if cell in lit: continue
-                cand=[p for p in lighters[cell] if p not in state]
+                cand=[]
+                for p in lighters[cell]:
+                    if p not in state:
+                        cand.append(p)
+                        if len(cand)>=2: break
                 if not cand: return None
                 if len(cand)==1:
                     state[cand[0]]=1; lit.update(lighters[cand[0]]); changed=True
