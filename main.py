@@ -39,11 +39,6 @@ def solve(board):
     lighters={cell: sorted({p for seg in seg_list for p in seg})
               for cell, seg_list in peers.items()}
     cells=[(r,c) for r in range(R) for c in range(C) if white[r][c]]
-    def lit_cells(state):
-        lit=set()
-        for cell in cells:
-            if state.get(cell)==1: lit.update(lighters[cell])
-        return lit
     def propagate(state):
         lit=set()
         for cell in cells:
@@ -52,8 +47,11 @@ def solve(board):
             changed=False
             # numbered cells
             for digit, nb in nums:
-                bulbs=sum(1 for p in nb if state.get(p)==1)
-                unk=[p for p in nb if p not in state]
+                bulbs=0; unk=[]
+                for p in nb:
+                    v=state.get(p)
+                    if v==1: bulbs+=1
+                    elif v is None: unk.append(p)
                 if bulbs>digit or bulbs+len(unk)<digit: return None
                 if unk and (bulbs+len(unk)==digit or bulbs==digit):
                     v=1 if bulbs+len(unk)==digit else 0
@@ -63,8 +61,10 @@ def solve(board):
                     changed=True
             # segments: at most one bulb
             for seg in segs:
-                bulbs=[p for p in seg if state.get(p)==1]
-                if len(bulbs)>1: return None
+                bulbs=0
+                for p in seg:
+                    if state.get(p)==1: bulbs+=1
+                if bulbs>1: return None
                 if bulbs:
                     for p in seg:
                         if p not in state: state[p]=0; changed=True
