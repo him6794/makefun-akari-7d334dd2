@@ -12,14 +12,16 @@ def solve(board):
                 nb=[(r+dr)*C+(c+dc) for dr,dc in ((-1,0),(1,0),(0,-1),(0,1)) if 0<=r+dr<R and 0<=c+dc<C and white[r+dr][c+dc]]
                 nums.append((int(board[r][c]), nb))
     # segments: maximal white runs in rows and columns
-    segs=[]
+    segs=[]; row_seg_of={}; col_seg_of={}
     for r in range(R):
         c=0
         while c<C:
             if white[r][c]:
                 j=c
                 while j<C and white[r][j]: j+=1
-                segs.append([r*C+cc for cc in range(c,j)]); c=j
+                seg=[r*C+cc for cc in range(c,j)]; segs.append(seg)
+                for q in seg: row_seg_of[q]=seg
+                c=j
             else: c+=1
     for c in range(C):
         r=0
@@ -27,18 +29,17 @@ def solve(board):
             if white[r][c]:
                 j=r
                 while j<R and white[j][c]: j+=1
-                segs.append([rr*C+c for rr in range(r,j)]); r=j
+                seg=[rr*C+c for rr in range(r,j)]; segs.append(seg)
+                for q in seg: col_seg_of[q]=seg
+                r=j
             else: r+=1
     # lighters per white cell: union of its row segment and column segment
     # (a bulb lights exactly the white run in its row and column). Built from
     # the precomputed segments instead of ray-walking every cell.
-    peers={}
-    for seg in segs:
-        for cell in seg:
-            peers.setdefault(cell, []).append(seg)
-    lighters={cell: sorted({p for seg in seg_list for p in seg})
-              for cell, seg_list in peers.items()}
     cells=[r*C+c for r in range(R) for c in range(C) if white[r][c]]
+    # lighters per white cell: its row segment + column segment (self once).
+    lighters={cell: row_seg_of[cell]+[q for q in col_seg_of[cell] if q!=cell]
+              for cell in cells}
     def propagate(state):
         # state: bytearray size R*C, 0=unknown, 1=bulb, 2=off (white cells only)
         lit = set()
@@ -81,13 +82,19 @@ def solve(board):
     def search(state):
         lit = propagate(state)
         if lit is None: return None
-        best = None; best_cand = None
+        best = None; best_cand = None; best_len = 1<<30
         for cell in cells:
             if cell not in lit and state[cell] != 1:
-                cand = [p for p in lighters[cell] if state[p] == 0]
-                if best_cand is None or len(cand) < len(best_cand):
-                    best = cell; best_cand = cand
-                    if len(cand) <= 1: break
+                cnt = 0
+                for q in lighters[cell]:
+                    if state[q] == 0:
+                        cnt += 1
+                        if cnt >= best_len: break
+                if cnt < best_len:
+                    best = cell
+                    best_cand = [q for q in lighters[cell] if state[q] == 0]
+                    best_len = len(best_cand)
+                    if best_len <= 1: break
         if best is None:
             return state
         for p in best_cand:
