@@ -40,73 +40,67 @@ def solve(board):
               for cell, seg_list in peers.items()}
     cells=[r*C+c for r in range(R) for c in range(C) if white[r][c]]
     def propagate(state):
-        get=state.get
-        lit=set()
+        # state: bytearray size R*C, 0=unknown, 1=bulb, 2=off (white cells only)
+        lit = set()
         for cell in cells:
-            if get(cell)==1: lit.update(lighters[cell])
+            if state[cell] == 1: lit.update(lighters[cell])
         while True:
-            changed=False
-            # numbered cells
+            changed = False
             for digit, nb in nums:
-                bulbs=0; unk=[]
+                bulbs = 0; unk = []
                 for p in nb:
-                    v=get(p)
-                    if v==1: bulbs+=1
-                    elif v is None: unk.append(p)
-                if bulbs>digit or bulbs+len(unk)<digit: return None
-                if unk and (bulbs+len(unk)==digit or bulbs==digit):
-                    v=1 if bulbs+len(unk)==digit else 0
+                    v = state[p]
+                    if v == 1: bulbs += 1
+                    elif v == 0: unk.append(p)
+                if bulbs > digit or bulbs + len(unk) < digit: return None
+                if unk and (bulbs + len(unk) == digit or bulbs == digit):
+                    v = 1 if bulbs + len(unk) == digit else 2
                     for p in unk:
-                        state[p]=v
-                        if v: lit.update(lighters[p])
-                    changed=True
-            # segments: at most one bulb
+                        state[p] = v
+                        if v == 1: lit.update(lighters[p])
+                    changed = True
             for seg in segs:
-                bulbs=0
+                bulbs = 0
                 for p in seg:
-                    if get(p)==1: bulbs+=1
-                if bulbs>1: return None
+                    if state[p] == 1: bulbs += 1
+                if bulbs > 1: return None
                 if bulbs:
                     for p in seg:
-                        if p not in state: state[p]=0; changed=True
-            # lighting
+                        if state[p] == 0: state[p] = 2; changed = True
             for cell in cells:
                 if cell in lit: continue
-                cand=[]
+                cand = []
                 for p in lighters[cell]:
-                    if p not in state:
+                    if state[p] == 0:
                         cand.append(p)
-                        if len(cand)>=2: break
+                        if len(cand) >= 2: break
                 if not cand: return None
-                if len(cand)==1:
-                    state[cand[0]]=1; lit.update(lighters[cand[0]]); changed=True
+                if len(cand) == 1:
+                    state[cand[0]] = 1; lit.update(lighters[cand[0]]); changed = True
             if not changed: return lit
     def search(state):
-        lit=propagate(state)
+        lit = propagate(state)
         if lit is None: return None
-        # pick unlit cell with fewest unknown lighters
-        get=state.get
-        best=None; best_cand=None
+        best = None; best_cand = None
         for cell in cells:
-            if cell not in lit and get(cell)!=1:
-                cand=[p for p in lighters[cell] if p not in state]
-                if best_cand is None or len(cand)<len(best_cand):
-                    best=cell; best_cand=cand
-                    if len(cand)<=1: break
+            if cell not in lit and state[cell] != 1:
+                cand = [p for p in lighters[cell] if state[p] == 0]
+                if best_cand is None or len(cand) < len(best_cand):
+                    best = cell; best_cand = cand
+                    if len(cand) <= 1: break
         if best is None:
-            return state if all(p in state for p in cells) else state
-        # Branch on which candidate lighter gets the bulb (propagate forces the rest).
+            return state
         for p in best_cand:
-            ns=dict(state); ns[p]=1
-            res=search(ns)
+            ns = bytearray(state); ns[p] = 1
+            res = search(ns)
             if res is not None: return res
         return None
-    sol=search({})
+    sol = search(bytearray(R * C))
     out=[]
     for r in range(R):
         row=[]
         for c in range(C):
-            if white[r][c]: row.append('*' if sol.get(r*C+c)==1 else '.')
+            if white[r][c]: row.append('*' if sol[r*C+c]==1 else '.')
             else: row.append(board[r][c])
         out.append(''.join(row))
     return out
