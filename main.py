@@ -96,11 +96,12 @@ def solve(board):
         lit = propagate(state, lit)
         if lit is None: return None
         best = None; best_cand = None; best_len = 1<<30
+        _lighters = lighters; _st = state
         for cell in cells:
-            if not lit[cell] and state[cell] != 1:
+            if not lit[cell] and _st[cell] != 1:
                 cand = []
-                for q in lighters[cell]:
-                    if state[q] == 0:
+                for q in _lighters[cell]:
+                    if _st[q] == 0:
                         cand.append(q)
                         if len(cand) >= best_len: break
                 if len(cand) < best_len:
@@ -111,7 +112,7 @@ def solve(board):
         for p in best_cand:
             ns = bytearray(state); ns[p] = 1
             nlit = bytearray(lit)
-            for q in lighters[p]: nlit[q] = 1
+            for q in _lighters[p]: nlit[q] = 1
             res = search(ns, nlit)
             if res is not None: return res
         return None
