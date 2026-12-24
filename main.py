@@ -29,17 +29,15 @@ def solve(board):
                 while j<R and white[j][c]: j+=1
                 segs.append([(rr,c) for rr in range(r,j)]); r=j
             else: r+=1
-    # lighters per white cell: cells whose bulb would light it (itself + segment peers)
-    lighters={}
-    for r in range(R):
-        for c in range(C):
-            if white[r][c]:
-                s=set([(r,c)])
-                for dr,dc in ((-1,0),(1,0),(0,-1),(0,1)):
-                    rr,cc=r+dr,c+dc
-                    while 0<=rr<R and 0<=cc<C and white[rr][cc]:
-                        s.add((rr,cc)); rr+=dr; cc+=dc
-                lighters[(r,c)]=sorted(s)
+    # lighters per white cell: union of its row segment and column segment
+    # (a bulb lights exactly the white run in its row and column). Built from
+    # the precomputed segments instead of ray-walking every cell.
+    peers={}
+    for seg in segs:
+        for cell in seg:
+            peers.setdefault(cell, []).append(seg)
+    lighters={cell: sorted({p for seg in seg_list for p in seg})
+              for cell, seg_list in peers.items()}
     cells=[(r,c) for r in range(R) for c in range(C) if white[r][c]]
     def lit_cells(state):
         lit=set()
