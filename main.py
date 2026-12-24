@@ -91,15 +91,13 @@ def solve(board):
         best = None; best_cand = None; best_len = 1<<30
         for cell in cells:
             if cell not in lit and state[cell] != 1:
-                cnt = 0
+                cand = []
                 for q in lighters[cell]:
                     if state[q] == 0:
-                        cnt += 1
-                        if cnt >= best_len: break
-                if cnt < best_len:
-                    best = cell
-                    best_cand = [q for q in lighters[cell] if state[q] == 0]
-                    best_len = len(best_cand)
+                        cand.append(q)
+                        if len(cand) >= best_len: break
+                if len(cand) < best_len:
+                    best = cell; best_cand = cand; best_len = len(cand)
                     if best_len <= 1: break
         if best is None:
             return state
