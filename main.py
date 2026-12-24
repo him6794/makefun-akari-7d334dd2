@@ -40,16 +40,17 @@ def solve(board):
               for cell, seg_list in peers.items()}
     cells=[(r,c) for r in range(R) for c in range(C) if white[r][c]]
     def propagate(state):
+        get=state.get
         lit=set()
         for cell in cells:
-            if state.get(cell)==1: lit.update(lighters[cell])
+            if get(cell)==1: lit.update(lighters[cell])
         while True:
             changed=False
             # numbered cells
             for digit, nb in nums:
                 bulbs=0; unk=[]
                 for p in nb:
-                    v=state.get(p)
+                    v=get(p)
                     if v==1: bulbs+=1
                     elif v is None: unk.append(p)
                 if bulbs>digit or bulbs+len(unk)<digit: return None
@@ -63,7 +64,7 @@ def solve(board):
             for seg in segs:
                 bulbs=0
                 for p in seg:
-                    if state.get(p)==1: bulbs+=1
+                    if get(p)==1: bulbs+=1
                 if bulbs>1: return None
                 if bulbs:
                     for p in seg:
@@ -84,9 +85,10 @@ def solve(board):
         lit=propagate(state)
         if lit is None: return None
         # pick unlit cell with fewest unknown lighters
+        get=state.get
         best=None; best_cand=None
         for cell in cells:
-            if cell not in lit and state.get(cell)!=1:
+            if cell not in lit and get(cell)!=1:
                 cand=[p for p in lighters[cell] if p not in state]
                 if best_cand is None or len(cand)<len(best_cand):
                     best=cell; best_cand=cand
