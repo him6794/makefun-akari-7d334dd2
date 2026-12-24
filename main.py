@@ -51,6 +51,7 @@ def solve(board):
                     for q in lighters[cell]: lit[q] = 1
         else:
             lit = bytearray(lit)
+        _lighters = lighters; _cells = cells
         while True:
             changed = False
             for digit, nb in nums:
@@ -65,7 +66,7 @@ def solve(board):
                         for p in nb:
                             if state[p] == 0:
                                 state[p] = 1
-                                for q in lighters[p]: lit[q] = 1
+                                for q in _lighters[p]: lit[q] = 1
                     else:
                         for p in nb:
                             if state[p] == 0: state[p] = 2
@@ -78,17 +79,17 @@ def solve(board):
                 if bulbs:
                     for p in seg:
                         if state[p] == 0: state[p] = 2; changed = True
-            for cell in cells:
+            for cell in _cells:
                 if lit[cell]: continue
                 first = -1; second = False
-                for p in lighters[cell]:
+                for p in _lighters[cell]:
                     if state[p] == 0:
                         if first < 0: first = p
                         else: second = True; break
                 if first < 0: return None
                 if not second:
                     state[first] = 1
-                    for q in lighters[first]: lit[q] = 1
+                    for q in _lighters[first]: lit[q] = 1
                     changed = True
             if not changed: return lit
     def search(state, lit=None):
