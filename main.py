@@ -43,15 +43,13 @@ def solve(board):
     cells=[(r,c) for r in range(R) for c in range(C) if white[r][c]]
     def lit_cells(state):
         lit=set()
-        for (r,c) in cells:
-            if state.get((r,c))==1:
-                lit.add((r,c))
-                for dr,dc in ((-1,0),(1,0),(0,-1),(0,1)):
-                    rr,cc=r+dr,c+dc
-                    while 0<=rr<R and 0<=cc<C and white[rr][cc]:
-                        lit.add((rr,cc)); rr+=dr; cc+=dc
+        for cell in cells:
+            if state.get(cell)==1: lit.update(lighters[cell])
         return lit
     def propagate(state):
+        lit=set()
+        for cell in cells:
+            if state.get(cell)==1: lit.update(lighters[cell])
         while True:
             changed=False
             # numbered cells
@@ -61,7 +59,9 @@ def solve(board):
                 if bulbs>digit or bulbs+len(unk)<digit: return False
                 if unk and (bulbs+len(unk)==digit or bulbs==digit):
                     v=1 if bulbs+len(unk)==digit else 0
-                    for p in unk: state[p]=v
+                    for p in unk:
+                        state[p]=v
+                        if v: lit.update(lighters[p])
                     changed=True
             # segments: at most one bulb
             for seg in segs:
@@ -72,10 +72,11 @@ def solve(board):
                         if p not in state: state[p]=0; changed=True
             # lighting
             for cell in cells:
-                if any(state.get(p)==1 for p in lighters[cell]): continue
+                if cell in lit: continue
                 cand=[p for p in lighters[cell] if p not in state]
                 if not cand: return False
-                if len(cand)==1: state[cand[0]]=1; changed=True
+                if len(cand)==1:
+                    state[cand[0]]=1; lit.update(lighters[cand[0]]); changed=True
             if not changed: return True
     def search(state):
         if not propagate(state): return None
@@ -90,8 +91,9 @@ def solve(board):
                     if len(cand)<=1: break
         if best is None:
             return state if all(p in state for p in cells) else state
-        for v in (1,0):
-            ns=dict(state); ns[best_cand[0]]=v
+        # Branch on which candidate lighter gets the bulb (propagate forces the rest).
+        for p in best_cand:
+            ns=dict(state); ns[p]=1
             res=search(ns)
             if res is not None: return res
         return None
