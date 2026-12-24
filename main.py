@@ -56,7 +56,7 @@ def solve(board):
             for digit, nb in nums:
                 bulbs=sum(1 for p in nb if state.get(p)==1)
                 unk=[p for p in nb if p not in state]
-                if bulbs>digit or bulbs+len(unk)<digit: return False
+                if bulbs>digit or bulbs+len(unk)<digit: return None
                 if unk and (bulbs+len(unk)==digit or bulbs==digit):
                     v=1 if bulbs+len(unk)==digit else 0
                     for p in unk:
@@ -66,7 +66,7 @@ def solve(board):
             # segments: at most one bulb
             for seg in segs:
                 bulbs=[p for p in seg if state.get(p)==1]
-                if len(bulbs)>1: return False
+                if len(bulbs)>1: return None
                 if bulbs:
                     for p in seg:
                         if p not in state: state[p]=0; changed=True
@@ -74,14 +74,14 @@ def solve(board):
             for cell in cells:
                 if cell in lit: continue
                 cand=[p for p in lighters[cell] if p not in state]
-                if not cand: return False
+                if not cand: return None
                 if len(cand)==1:
                     state[cand[0]]=1; lit.update(lighters[cand[0]]); changed=True
-            if not changed: return True
+            if not changed: return lit
     def search(state):
-        if not propagate(state): return None
+        lit=propagate(state)
+        if lit is None: return None
         # pick unlit cell with fewest unknown lighters
-        lit=lit_cells(state)
         best=None; best_cand=None
         for cell in cells:
             if cell not in lit and state.get(cell)!=1:
