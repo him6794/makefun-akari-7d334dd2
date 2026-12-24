@@ -9,7 +9,7 @@ def solve(board):
     for r in range(R):
         for c in range(C):
             if board[r][c].isdigit():
-                nb=[(r+dr,c+dc) for dr,dc in ((-1,0),(1,0),(0,-1),(0,1)) if 0<=r+dr<R and 0<=c+dc<C and white[r+dr][c+dc]]
+                nb=[(r+dr)*C+(c+dc) for dr,dc in ((-1,0),(1,0),(0,-1),(0,1)) if 0<=r+dr<R and 0<=c+dc<C and white[r+dr][c+dc]]
                 nums.append((int(board[r][c]), nb))
     # segments: maximal white runs in rows and columns
     segs=[]
@@ -19,7 +19,7 @@ def solve(board):
             if white[r][c]:
                 j=c
                 while j<C and white[r][j]: j+=1
-                segs.append([(r,cc) for cc in range(c,j)]); c=j
+                segs.append([r*C+cc for cc in range(c,j)]); c=j
             else: c+=1
     for c in range(C):
         r=0
@@ -27,7 +27,7 @@ def solve(board):
             if white[r][c]:
                 j=r
                 while j<R and white[j][c]: j+=1
-                segs.append([(rr,c) for rr in range(r,j)]); r=j
+                segs.append([rr*C+c for rr in range(r,j)]); r=j
             else: r+=1
     # lighters per white cell: union of its row segment and column segment
     # (a bulb lights exactly the white run in its row and column). Built from
@@ -38,7 +38,7 @@ def solve(board):
             peers.setdefault(cell, []).append(seg)
     lighters={cell: sorted({p for seg in seg_list for p in seg})
               for cell, seg_list in peers.items()}
-    cells=[(r,c) for r in range(R) for c in range(C) if white[r][c]]
+    cells=[r*C+c for r in range(R) for c in range(C) if white[r][c]]
     def propagate(state):
         get=state.get
         lit=set()
@@ -106,7 +106,7 @@ def solve(board):
     for r in range(R):
         row=[]
         for c in range(C):
-            if white[r][c]: row.append('*' if sol.get((r,c))==1 else '.')
+            if white[r][c]: row.append('*' if sol.get(r*C+c)==1 else '.')
             else: row.append(board[r][c])
         out.append(''.join(row))
     return out
