@@ -60,11 +60,12 @@ def solve(board):
                     elif v == 0: nunk += 1
                 if bulbs > digit or bulbs + nunk < digit: return None
                 if nunk and (bulbs + nunk == digit or bulbs == digit):
-                    v = 1 if bulbs + nunk == digit else 2
-                    for p in nb:
-                        if state[p] == 0:
-                            state[p] = v
-                            if v == 1: lit.update(lighters[p])
+                    if bulbs + nunk == digit:
+                        for p in nb:
+                            if state[p] == 0: state[p] = 1; lit.update(lighters[p])
+                    else:
+                        for p in nb:
+                            if state[p] == 0: state[p] = 2
                     changed = True
             for seg in segs:
                 bulbs = 0
