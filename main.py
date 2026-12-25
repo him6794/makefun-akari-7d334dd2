@@ -41,6 +41,19 @@ def solve(board):
     lighters=[None]*(R*C)
     for cell in cells:
         lighters[cell]=row_seg_of[cell]+[q for q in col_seg_of[cell] if q!=cell]
+    # Index maps for the worklist propagate.
+    cell_nums = {}
+    for ni, (_d, nb) in enumerate(nums):
+        for p in nb:
+            cell_nums.setdefault(p, []).append(ni)
+    seg_index = {}
+    cell_segs = {}
+    for si, seg in enumerate(segs):
+        seg_index[id(seg)] = si
+        for q in seg:
+            cell_segs.setdefault(q, set()).add(si)
+    cell_segs = {q: tuple(v) for q, v in cell_segs.items()}
+
     def propagate(state, lit=None):
         # state: bytearray size R*C, 0=unknown, 1=bulb, 2=off (white cells only)
         # `lit` (if given) must already cover every bulb in state.
@@ -51,10 +64,36 @@ def solve(board):
                     for q in lighters[cell]: lit[q] = 1
         else:
             lit = bytearray(lit)
-        _lighters = lighters; _cells = cells
-        while True:
-            changed = False
-            for digit, nb in nums:
+        _lighters = lighters
+        q_nums = list(range(len(nums))); q_segs = list(range(len(segs)))
+        q_cells = list(cells)
+        in_num = bytearray(len(nums)); in_seg = bytearray(len(segs))
+        in_cell = bytearray(R * C)
+        for i in q_nums: in_num[i] = 1
+        for i in q_segs: in_seg[i] = 1
+        for q in q_cells: in_cell[q] = 1
+
+        def push_num(ni):
+            if not in_num[ni]:
+                in_num[ni] = 1; q_nums.append(ni)
+
+        def push_seg(si):
+            if not in_seg[si]:
+                in_seg[si] = 1; q_segs.append(si)
+
+        def push_cell(q):
+            if not in_cell[q]:
+                in_cell[q] = 1; q_cells.append(q)
+
+        def touch(p):
+            for ni in cell_nums.get(p, ()): push_num(ni)
+            for si in cell_segs.get(p, ()): push_seg(si)
+            for q in _lighters[p]: push_cell(q)
+
+        while q_nums or q_segs or q_cells:
+            while q_nums:
+                ni = q_nums.pop(); in_num[ni] = 0
+                digit, nb = nums[ni]
                 bulbs = 0; nunk = 0
                 for p in nb:
                     v = state[p]
@@ -62,36 +101,37 @@ def solve(board):
                     elif v == 0: nunk += 1
                 if bulbs > digit or bulbs + nunk < digit: return None
                 if nunk and (bulbs + nunk == digit or bulbs == digit):
-                    if bulbs + nunk == digit:
-                        for p in nb:
-                            if state[p] == 0:
-                                state[p] = 1
+                    val = 1 if bulbs + nunk == digit else 2
+                    for p in nb:
+                        if state[p] == 0:
+                            state[p] = val
+                            if val == 1:
                                 for q in _lighters[p]: lit[q] = 1
-                    else:
-                        for p in nb:
-                            if state[p] == 0: state[p] = 2
-                    changed = True
-            for seg in segs:
+                            touch(p)
+            while q_segs:
+                si = q_segs.pop(); in_seg[si] = 0
                 bulbs = 0
-                for p in seg:
+                for p in segs[si]:
                     if state[p] == 1: bulbs += 1
                 if bulbs > 1: return None
                 if bulbs:
-                    for p in seg:
-                        if state[p] == 0: state[p] = 2; changed = True
-            for cell in _cells:
-                if lit[cell]: continue
+                    for p in segs[si]:
+                        if state[p] == 0:
+                            state[p] = 2; touch(p)
+            while q_cells:
+                q = q_cells.pop(); in_cell[q] = 0
+                if lit[q]: continue
                 first = -1; second = False
-                for p in _lighters[cell]:
+                for p in _lighters[q]:
                     if state[p] == 0:
                         if first < 0: first = p
                         else: second = True; break
                 if first < 0: return None
                 if not second:
                     state[first] = 1
-                    for q in _lighters[first]: lit[q] = 1
-                    changed = True
-            if not changed: return lit
+                    for q2 in _lighters[first]: lit[q2] = 1
+                    touch(first)
+        return lit
     def search(state, lit=None):
         lit = propagate(state, lit)
         if lit is None: return None
