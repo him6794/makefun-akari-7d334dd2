@@ -147,14 +147,16 @@ def solve(board):
         _lighters = lighters; _st = state
         for cell in cells:
             if not lit[cell] and _st[cell] != 1:
-                cand = []
+                cnt = 0
                 for q in _lighters[cell]:
                     if _st[q] == 0:
-                        cand.append(q)
-                        if len(cand) >= best_len: break
-                if len(cand) < best_len:
-                    best = cell; best_cand = cand; best_len = len(cand)
+                        cnt += 1
+                        if cnt >= best_len: break
+                if cnt < best_len:
+                    best = cell; best_len = cnt
                     if best_len <= 1: break
+        if best is not None:
+            best_cand = [q for q in _lighters[best] if _st[q] == 0]
         if best is None:
             return state
         for p in best_cand:
