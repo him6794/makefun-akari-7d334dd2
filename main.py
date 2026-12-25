@@ -145,15 +145,16 @@ def solve(board):
         if lit is None: return None
         best = None; best_cand = None; best_len = 1<<30
         _lighters = lighters; _st = state
+        best_l = -1
         for cell in cells:
             if not lit[cell] and _st[cell] != 1:
                 cnt = 0
                 for q in _lighters[cell]:
                     if _st[q] == 0:
                         cnt += 1
-                        if cnt >= best_len: break
-                if cnt < best_len:
-                    best = cell; best_len = cnt
+                        if cnt > best_len: break
+                if cnt < best_len or (cnt == best_len and len(_lighters[cell]) > best_l):
+                    best = cell; best_len = cnt; best_l = len(_lighters[cell])
                     if best_len <= 1: break
         if best is not None:
             best_cand = [q for q in _lighters[best] if _st[q] == 0]
