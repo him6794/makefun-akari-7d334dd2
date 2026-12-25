@@ -85,9 +85,10 @@ def solve(board):
             if not in_cell[q]:
                 in_cell[q] = 1; q_cells.append(q)
 
-        def touch(p):
+        def touch(p, b=0):
             for ni in cell_nums.get(p, ()): push_num(ni)
-            for si in cell_segs.get(p, ()): push_seg(si)
+            if b:
+                for si in cell_segs.get(p, ()): push_seg(si)
             for q in _lighters[p]: push_cell(q)
 
         while q_nums or q_segs or q_cells:
@@ -107,7 +108,8 @@ def solve(board):
                             state[p] = val
                             if val == 1:
                                 for q in _lighters[p]: lit[q] = 1
-                            touch(p)
+                                touch(p, 1)
+                            else: touch(p)
             while q_segs:
                 si = q_segs.pop(); in_seg[si] = 0
                 bulbs = 0
@@ -130,7 +132,7 @@ def solve(board):
                 if not second:
                     state[first] = 1
                     for q2 in _lighters[first]: lit[q2] = 1
-                    touch(first)
+                    touch(first, 1)
         return lit
     def search(state, lit=None):
         lit = propagate(state, lit)
