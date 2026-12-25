@@ -54,9 +54,12 @@ def solve(board):
             cell_segs.setdefault(q, set()).add(si)
     cell_segs = {q: tuple(v) for q, v in cell_segs.items()}
 
-    def propagate(state, lit=None):
+    def propagate(state, lit=None, seed=None):
         # state: bytearray size R*C, 0=unknown, 1=bulb, 2=off (white cells only)
         # `lit` (if given) must already cover every bulb in state.
+        # seed=None: full initial scan. Otherwise seed=(nums, segs, cells)
+        # touched by the single bulb placed since the last fixpoint; touch()
+        # cascades from there, so only affected constraints re-run.
         if lit is None:
             lit = bytearray(R * C)
             for cell in cells:
@@ -65,8 +68,11 @@ def solve(board):
         else:
             lit = bytearray(lit)
         _lighters = lighters
-        q_nums = list(range(len(nums))); q_segs = list(range(len(segs)))
-        q_cells = list(cells)
+        if seed is None:
+            q_nums = list(range(len(nums))); q_segs = list(range(len(segs)))
+            q_cells = list(cells)
+        else:
+            q_nums = list(seed[0]); q_segs = list(seed[1]); q_cells = list(seed[2])
         in_num = bytearray(len(nums)); in_seg = bytearray(len(segs))
         in_cell = bytearray(R * C)
         for i in q_nums: in_num[i] = 1
@@ -134,8 +140,8 @@ def solve(board):
                     for q2 in _lighters[first]: lit[q2] = 1
                     touch(first, 1)
         return lit
-    def search(state, lit=None):
-        lit = propagate(state, lit)
+    def search(state, lit=None, seed=None):
+        lit = propagate(state, lit, seed)
         if lit is None: return None
         best = None; best_cand = None; best_len = 1<<30
         _lighters = lighters; _st = state
@@ -155,7 +161,7 @@ def solve(board):
             ns = bytearray(state); ns[p] = 1
             nlit = bytearray(lit)
             for q in _lighters[p]: nlit[q] = 1
-            res = search(ns, nlit)
+            res = search(ns, nlit, (cell_nums.get(p, ()), cell_segs.get(p, ()), _lighters[p]))
             if res is not None: return res
         return None
     sol = search(bytearray(R * C))
